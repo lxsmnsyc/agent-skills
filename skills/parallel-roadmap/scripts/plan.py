@@ -58,6 +58,9 @@ DEFAULT_MAX_PARALLEL = 4
 # Outline nodes this many waves ahead (or closer) are due to be broken into briefs.
 DEFAULT_HORIZON = 2
 CONTRACT_STATUSES = {"draft", "frozen"}
+# public: people outside the roadmap see or use it: exports, CLI, config, routes, file formats,
+# game content such as classes and skills, UI flows. The user approves its design before it is built.
+CONTRACT_AUDIENCES = {"internal", "public"}
 
 
 # ---------------------------------------------------------------------------
@@ -262,8 +265,17 @@ def load(root):
             "status": fm.get("status") or "draft",
             "version": fm.get("version"),
             "defined_by": fm.get("defined_by"),
+            "audience": str(fm.get("audience") or "internal").strip().lower(),
+            # Date the user approved the design. Only public contracts need it.
+            "approved": str(fm.get("approved") or "").strip(),
         }
     return nodes, contracts, errors
+
+
+def design_pending(node, contracts):
+    """Public contracts the node provides that the user has not approved yet."""
+    return [c for c in node["provides"] if c in contracts
+            and contracts[c]["audience"] == "public" and not contracts[c]["approved"]]
 
 
 def link_stories(nodes):
@@ -880,6 +892,12 @@ def check(nodes, contracts, load_errors, policy=None, milestones=None, release=N
         if n["type"] == "experiment" and not n["outline"] and n["status"] not in DONE and not n["hypothesis"]:
             warnings.append(f"node {nid}: an experiment needs `hypothesis:`, the debate.md (or section) "
                             f"that fixes its metric and success threshold before the run")
+    for name, c in contracts.items():
+        if c["audience"] != "public" or c["approved"] or c["defined_by"] not in nodes:
+            continue
+        if nodes[c["defined_by"]]["status"] in ("active", "done"):
+            warnings.append(f"contract {name}: public design is not approved, but node {c['defined_by']} "
+                            f"is {nodes[c['defined_by']]['status']}; show the user the design before more builds on it")
     ships = ships_in(nodes, milestones)
     for nid, n in live(nodes).items():
         if n["type"] != "release":
@@ -1006,6 +1024,8 @@ def check(nodes, contracts, load_errors, policy=None, milestones=None, release=N
         where = f"contract {name}"
         if c["status"] not in CONTRACT_STATUSES:
             errors.append(f"{where}: status must be draft or frozen")
+        if c["audience"] not in CONTRACT_AUDIENCES:
+            errors.append(f"{where}: audience must be internal or public")
         if c["status"] == "draft":
             if not c["defined_by"]:
                 errors.append(f"{where}: draft contract needs 'defined_by' (the node that freezes it)")
@@ -1269,6 +1289,10 @@ def overview(root, nodes, contracts, s, milestones, warnings, release=None, held
     due = [k for w in s["waves"][:DEFAULT_HORIZON] for k in w if lv[k]["outline"]]
     if due:
         out.append(f"**Refine next:** {', '.join(due)}")
+    unapproved = sorted(c for c, x in contracts.items() if x["audience"] == "public" and not x["approved"]
+                        and x["defined_by"] in lv and lv[x["defined_by"]]["status"] not in DONE)
+    if unapproved:
+        out.append(f"**Designs to approve:** {', '.join(unapproved)}")
     out.append("")
 
     def line(k):
@@ -1887,7 +1911,10 @@ def main():
                 "id": k, "title": nodes[k]["title"], "size": nodes[k]["size"],
                 "priority": nodes[k]["priority"],
                 # build: spawn a worker. story-pr: open the story branch's pull request, no worker.
-                "action": "story-pr" if nodes[k]["type"] == "story" else "build",
+                # design-review: show the user the public contracts in `design`, no worker until approved.
+                "action": "story-pr" if nodes[k]["type"] == "story" else
+                "design-review" if design_pending(nodes[k], contracts) else "build",
+                "design": design_pending(nodes[k], contracts),
                 "story": nodes[k]["story"] if story_of(nodes[k], nodes) else None,
                 # A batched node builds on and lands on its batch branch; batch_into is where the cut goes.
                 "target": nodes[k].get("batch") or nodes[k].get("target_eff"),
@@ -1912,6 +1939,10 @@ def main():
                 if nodes[k]["type"] == "story":
                     print(f"{k}  [story pull request {branch_name(nodes[k])} -> "
                           f"{nodes[k].get('target_eff') or 'main'}]  {nodes[k]['title']}")
+                    continue
+                if design_pending(nodes[k], contracts):
+                    print(f"{k}  [design review: {', '.join(design_pending(nodes[k], contracts))}]  "
+                          f"{nodes[k]['title']}")
                     continue
                 part = f", story {nodes[k]['story']}" if story_of(nodes[k], nodes) else ""
                 ship = (f", on {nodes[k]['batch']}" if nodes[k].get("batch") else

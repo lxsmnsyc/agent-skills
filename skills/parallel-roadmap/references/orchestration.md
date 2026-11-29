@@ -282,6 +282,8 @@ The orchestrator then decides:
 - **Accept**: update the contract, bump `version`, and list every node that uses it (`plan.py impact` on each consumer helps). Active consumers finish against the old version. Add follow-up nodes to adapt them, or update the briefs of consumers that have not started.
 - **Reject**: tell the requester to adapt to the contract as written. Record the reason in the request file.
 
+For a contract with `audience: public`, the user decides. Show them the request next to the current Design section. Accepting clears `approved:`, and the contract is approved again only once they agree to the new design.
+
 Without this rule, one worker's quick fix to a shared type breaks every parallel branch that builds on it.
 
 ## Gates
@@ -290,6 +292,7 @@ Stop and show the user:
 
 - After the stress test, before any execution.
 - After the contract wave. Contracts are the most expensive thing to get wrong.
+- Before a node with `"action": "design-review"`: a public design the user has not approved.
 - After any node with `gate: true`.
 - When an accepted change request affects more than one active node.
 

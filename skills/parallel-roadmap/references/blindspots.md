@@ -8,6 +8,7 @@ For each category, either point to the node that covers it or write "N/A" with a
 
 - **Data and migrations**: schema changes, backfills, data written by the old code that the new code must read, rollback of a migration.
 - **Compatibility**: public APIs, file formats, protocol versions, saved state, config files, plugins or mods written by others.
+- **Public designs**: every node that adds something people outside the roadmap see or use (an API, CLI flags, a file format, game content such as jobs and skills, a UI flow) provides an `audience: public` contract whose Design section says what each part is for. Parts with no reason, and parameters the prior art does without, are cut.
 - **Auth and permissions**: who may call the new thing, new permission names, audit logging.
 - **Failure modes**: errors, timeouts, partial failure, retries, idempotency, what the user sees when it breaks.
 - **Concurrency**: races, ordering, locks, two requests at once, two tabs, two servers.
@@ -44,7 +45,7 @@ Review the roadmap in <root>. You did not write it. Your job is to find what is 
 
 Run `python3 <skill>/scripts/plan.py <root> status` first.
 
-1. Contracts in <root>/contracts/. Compare each one with the real code it describes or replaces. Report types, signatures or formats that do not match the code, and contracts too vague to build two sides against.
+1. Contracts in <root>/contracts/. Compare each one with the real code it describes or replaces. Report types, signatures or formats that do not match the code, and contracts too vague to build two sides against. Also report nodes that add a public API, format or user-facing content with no `audience: public` contract, and public contracts with parts that the Design section gives no reason for.
 2. Shared files. For the files that more than one node is likely to edit (registries, config, core modules, migrations), check the real code and report nodes whose owned paths miss a file they will have to change.
 3. Dependency edges. Report `hard` dependencies that could start from a frozen contract, `contract` dependencies that really need finished behavior, and missing edges between nodes that change the same function.
 

@@ -563,5 +563,31 @@ class PlanTest(unittest.TestCase):
         git("merge", "-q", "--ff-only", "batch/r")
         self.assertEqual(plan.batch_contents(nodes, rroot, repo)["batch/r"]["nodes"], [])
 
+    def test_public_design_waits_for_approval(self):
+        (self.root / "contracts" / "http.md").write_text(
+            "---\nname: http\nstatus: draft\naudience: public\ndefined_by: api\n---\n")
+        node(self.root, "api", size="M", owns="[src/http/**]", provides="[http]")
+        nodes, contracts, (errors, warnings) = self.load()
+        self.assertEqual(errors, [])
+        self.assertEqual(plan.design_pending(nodes["api"], contracts), ["http"])
+        s = plan.schedule(nodes, contracts, 4)
+        self.assertIn("**Designs to approve:** http", plan.overview(self.root, nodes, contracts, s, [], warnings))
+        # Built without approval: check warns.
+        (self.root / "nodes" / "api").joinpath("brief.md").write_text(
+            "---\nid: api\nsize: M\nstatus: active\nowns: [src/http/**]\nprovides: [http]\n---\n")
+        _, _, (_, warnings) = self.load()
+        self.assertTrue(any("contract http: public design is not approved" in w for w in warnings))
+        (self.root / "contracts" / "http.md").write_text(
+            "---\nname: http\nstatus: draft\naudience: public\napproved: 2026-11-29\ndefined_by: api\n---\n")
+        nodes, contracts, (_, warnings) = self.load()
+        self.assertEqual(plan.design_pending(nodes["api"], contracts), [])
+        self.assertFalse(any("public design" in w for w in warnings))
+
+    def test_contract_audience_is_checked(self):
+        (self.root / "contracts" / "x.md").write_text("---\nname: x\nstatus: frozen\naudience: world\n---\n")
+        _, _, (errors, _) = self.load()
+        self.assertTrue(any("audience must be internal or public" in e for e in errors))
+
+
 if __name__ == "__main__":
     unittest.main()

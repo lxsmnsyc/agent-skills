@@ -17,7 +17,7 @@ A `diagnose` node follows the root-cause skill instead of steps 2 and 4: build t
    Never run `git stash`. Every worktree of the repo shares one stash list, so another worker can pop or drop your stash, or you theirs. To set work aside, commit it on your branch.
 6. Use only the numbers your brief reserves for migrations, decision records or other numbered files.
 7. Build against stubs for `behavior` dependencies. Do not wait for them.
-8. If a contract is wrong, write `contracts/<name>.change-request.md` from `<skill>/templates/change-request.md`, adapt locally, and continue. Do not edit the contract.
+8. If a contract is wrong, write `contracts/<name>.change-request.md` from `<skill>/templates/change-request.md`, adapt locally, and continue. Do not edit the contract. A contract with `audience: public` was approved by the user as written: build exactly its Design and Interface, and add no public parameter, field, option or item it does not list. Anything more goes in a change request.
 9. Append short notes to `nodes/<id>/log.md` as you go: decisions, dead ends, open doubts.
 10. Run the fast check from GOAL.md while you work. The full check runs once per pull request, during the review (step 13).
 11. Write `nodes/<id>/outcome.md` from `<skill>/templates/outcome.md`. Later agents read only this file, so make it complete on its own.
