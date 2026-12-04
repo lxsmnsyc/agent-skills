@@ -13,6 +13,7 @@ Skills for Claude Code and other agents that support the Agent Skills format.
 - [`perf-pass`](skills/perf-pass/SKILL.md): profile a finished feature, try several optimizations side by side, and keep the one with the best measured gain for its cost. Runtime for libraries and servers, bundle size for web apps.
 - [`changesets`](skills/changesets/SKILL.md): write the changeset for a change. The bump level follows whether the thing existed before; `major` only with the maintainer's approval.
 - [`scoped-checks`](skills/scoped-checks/SKILL.md): run tests, lint, format and typecheck on the files a change touches, not the whole project. A full run only for config changes, a final gate with no CI, or when asked. An optional hook blocks full runs.
+- [`fewer-questions`](skills/fewer-questions/SKILL.md): ask the user only when each answer leads to different work, or before an action that is hard to undo, reaches outside the machine or costs money. No "Should I proceed?" and no question whose options give the answer away. An optional hook blocks them.
 - [`repo-setup`](skills/repo-setup/SKILL.md): set up a new or old npm library repo: pnpm, changesets, tsdown, vitest, oxlint and oxfmt. Adds a check workflow and a release workflow with trusted publishing. Decides where property, model or oracle tests pay off, and finds implicit state machines.
 - [`security-fix`](skills/security-fix/SKILL.md): fix a vulnerability on a branch that is never pushed. The fix goes public when CI publishes the release, so npm provenance stays.
 - [`ts-style`](skills/ts-style/SKILL.md): style rules for `.ts` and `.js` code. for-of loops instead of callback Array methods, function declarations named with a verb, and the repo's linter after each edit.
@@ -177,6 +178,21 @@ A third hook stops a full run such as `pnpm test`, `vitest run`, `eslint .` or `
 
 ```json
 { "env": { "SCOPED_CHECKS_HOOK": "block" } }
+```
+
+## fewer-questions
+
+Every question stops the work until the user answers. This skill drops a question when:
+
+- the agent can find the answer in the request, the repo or the user's instructions
+- the options give the answer away, such as a recommended option next to a decline or a weaker copy
+- "no" only stops the work the user asked for, such as "Should I proceed?" or "Want me to fix it?"
+- every answer leads to the same next step
+
+It keeps questions before an action that is hard to undo, reaches outside the machine or costs money. A fourth hook stops AskUserQuestion calls that ask to proceed, or whose options are one choice and declines. A question that names an action needing consent, such as push or delete, passes. Turn it on the same way:
+
+```json
+{ "env": { "FEWER_QUESTIONS_HOOK": "block" } }
 ```
 
 ## landing-page
