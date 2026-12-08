@@ -124,7 +124,7 @@ One setup for every npm library repo the user owns, taken from their newest repo
 
 - `scripts/audit.py` lists what a repo has and lacks (`ok`, `missing`, `migrate`), and which packages are not on npm yet
 - `templates/` holds the workflows, configs and license to copy; tool versions are read from npm at setup time
-- new packages get a manual `0.0.0-stage` publish with `--otp`, then trusted publishing on npmjs.com, then `0.1.0` from CI
+- new packages get a manual `0.1.0-stage.0` publish with `--otp`, then trusted publishing on npmjs.com, then `0.1.0` from CI
 - `references/testing.md` says which modules need property, model or oracle tests with fast-check, and which need none
 - `scripts/scan_states.py` lists flags and status strings that form an implicit state machine, and whether a database stores them
 - `references/state-machines.md` says when to fix one in place and when a migration needs the user's approval

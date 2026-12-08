@@ -7,7 +7,7 @@ Usage:
 Checks the package manager, changesets, the bundler, the test runner, fast-check,
 oxlint and oxfmt, the license, the check and release workflows, the folders, and each
 publishable package. Without --offline it asks npm whether each package exists,
-which decides whether it needs the manual 0.0.0-stage publish.
+which decides whether it needs the manual 0.1.0-stage.0 publish.
 
 Each finding has a status:
   ok        matches the setup
@@ -143,7 +143,7 @@ def audit(root, offline=False):
         if not offline and name:
             exists = on_npm(name)
             if exists is False:
-                add(f"npm: {name}", "info", "not on npm: needs the manual 0.0.0-stage publish")
+                add(f"npm: {name}", "info", "not on npm: needs the manual 0.1.0-stage.0 publish")
             elif exists is None:
                 add(f"npm: {name}", "info", "could not ask npm")
 
