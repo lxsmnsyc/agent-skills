@@ -62,6 +62,6 @@ function transition<T>(state: Load<T>, event: LoadEvent<T>): Load<T> {
 - Each event the current state does not accept is either ignored on purpose or throws. Pick one per machine and keep it.
 - Keep the public API where you can: `isLoading` becomes a getter that reads `state.status === 'loading'`.
 - Write no state machine library into a repo that has none. A union and a function are enough.
-- Test the fix with a model test (`references/testing.md`). The model is a table of the allowed transitions, written in the test apart from the code, and the commands are the events.
+- Test the fix with a model test (test-strategy's `references/fast-check.md`). The model is a table of the allowed transitions, written in the test apart from the code, and the commands are the events.
 
 Each fix is its own pull request through pr-author, not part of the setup pull request.

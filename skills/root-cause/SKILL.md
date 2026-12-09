@@ -93,7 +93,7 @@ When every hypothesis is ruled out, write a new round from what the probes showe
 A cause is confirmed when three things hold. Changing it turns the loop green. Putting it back turns the loop red. It explains the exact symptom from step 1. Then:
 
 - **Cause, not symptom.** Name the file, line and commit of the flaw. Search the other callers of that code and similar code for the same flaw.
-- **The seam.** Find where a regression test reproduces the real pattern, as it happens at the call site. Turn the minimal reproduction into a test there. In a roadmap node it stays in `nodes/<id>/repro/` until the fix node moves it into the suite. A failing test in the suite would break every check. Sometimes no seam reaches the real pattern, for example when a unit test cannot rebuild the chain of callers that triggers it. That is a finding: the architecture prevents locking this bug down.
+- **The seam.** Find where a regression test reproduces the real pattern, as it happens at the call site. Turn the minimal reproduction into a test there. Name the rule the bug broke in the diagnosis, so the fix can add the stronger test the test-strategy skill picks for it. In a roadmap node it stays in `nodes/<id>/repro/` until the fix node moves it into the suite. A failing test in the suite would break every check. Sometimes no seam reaches the real pattern, for example when a unit test cannot rebuild the chain of callers that triggers it. That is a finding: the architecture prevents locking this bug down.
 
 ### 7. Weigh the fix options
 

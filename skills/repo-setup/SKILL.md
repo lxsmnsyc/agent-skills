@@ -1,6 +1,6 @@
 ---
 name: repo-setup
-description: Set up a new or existing repository of this user that publishes a library to npm. pnpm workspaces, changesets, tsdown, vitest (Playwright for browser e2e), oxlint and oxfmt, an MIT license, a check workflow and a release workflow with npm trusted publishing (OIDC). Covers the folder layout (packages, examples, benchmarks, docs, website on Vercel), the manual 0.1.0-stage.0 first publish, and GitHub environments for releases with more than one target. Use this skill whenever the user asks to set up, bootstrap, scaffold, initialize or modernize a repo, add CI or a release workflow, or bring an old repo up to their current setup, even if they do not say "repo-setup". Also use it to check an already set up repo for missing property-based, model-based or oracle tests and for implicit state machines.
+description: Set up a new or existing repository of this user that publishes a library to npm. pnpm workspaces, changesets, tsdown, vitest (Playwright for browser e2e), oxlint and oxfmt, an MIT license, a check workflow and a release workflow with npm trusted publishing (OIDC). Covers the folder layout (packages, examples, benchmarks, docs, website on Vercel), the manual 0.1.0-stage.0 first publish, and GitHub environments for releases with more than one target. Use this skill whenever the user asks to set up, bootstrap, scaffold, initialize or modernize a repo, add CI or a release workflow, or bring an old repo up to their current setup, even if they do not say "repo-setup". Also use it to check an already set up repo for implicit state machines. Test depth is decided with the test-strategy skill.
 ---
 
 # Repo setup
@@ -78,13 +78,9 @@ Then run every check locally: `pnpm install`, `pnpm build`, `pnpm lint`, `pnpm f
 
 ### 4. Test depth
 
-Decide for each package, and for each module with real logic, whether it needs generated tests. Read `references/testing.md`.
+Decide for each package, and for each module with real logic, which level of test it needs. Use the test-strategy skill: run its `audit_tests.py` on the repo and go through its hierarchy for each `gap` line.
 
-- **Property tests** for functions with a rule that holds for every input. Examples: round-trips (parse and print), laws (sort, merge, normalize), no throws on valid input.
-- **Model tests** for objects whose behavior depends on the order of calls: caches, stores, queues, reactive graphs, state machines.
-- **Oracle tests** where a trusted reference gives the right answer: an older version, a native API, a simpler implementation.
-
-Most modules need none, and then the step adds nothing. When one does, install fast-check in that package only and write the tests in its vitest suite. Show the user the decision per module, with the reason, before writing tests. The audit's `fast-check` line says which packages have it already.
+Most modules need no generated tests, and then the step adds nothing. When one does, install fast-check in that package only and write the tests in its vitest suite (test-strategy's `references/fast-check.md`). Show the user the decision per module, with the reason, before writing tests. The audit's `fast-check` line says which packages have it already.
 
 ### 5. Implicit state machines
 

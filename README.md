@@ -14,7 +14,8 @@ Skills for Claude Code and other agents that support the Agent Skills format.
 - [`changesets`](skills/changesets/SKILL.md): write the changeset for a change. The bump level follows whether the thing existed before; `major` only with the maintainer's approval.
 - [`scoped-checks`](skills/scoped-checks/SKILL.md): run tests, lint, format and typecheck on the files a change touches, not the whole project. A full run only for config changes, a final gate with no CI, or when asked. An optional hook blocks full runs.
 - [`fewer-questions`](skills/fewer-questions/SKILL.md): ask the user only when each answer leads to different work, or before an action that is hard to undo, reaches outside the machine or costs money. No "Should I proceed?" and no question whose options give the answer away. An optional hook blocks them.
-- [`repo-setup`](skills/repo-setup/SKILL.md): set up a new or old npm library repo: pnpm, changesets, tsdown, vitest, oxlint and oxfmt. Adds a check workflow and a release workflow with trusted publishing. Decides where property, model or oracle tests pay off, and finds implicit state machines.
+- [`repo-setup`](skills/repo-setup/SKILL.md): set up a new or old npm library repo: pnpm, changesets, tsdown, vitest, oxlint and oxfmt. Adds a check workflow and a release workflow with trusted publishing. Finds implicit state machines and hands test depth to test-strategy.
+- [`test-strategy`](skills/test-strategy/SKILL.md): pick the strongest test that pays for itself, from types and formal proofs down to examples. Audits a repo for modules with tests weaker than their code needs. Regression tests cover the class of a bug, not one input.
 - [`security-fix`](skills/security-fix/SKILL.md): fix a vulnerability on a branch that is never pushed. The fix goes public when CI publishes the release, so npm provenance stays.
 - [`ts-style`](skills/ts-style/SKILL.md): style rules for `.ts` and `.js` code. for-of loops instead of callback Array methods, function declarations named with a verb, kebab-case files grouped by feature, and the repo's linter after each edit.
 - [`plain-writing`](skills/plain-writing/SKILL.md): rules for short, exact prose that people and agents can both scan, with a checker script and an optional hook for commits and PRs.
@@ -125,7 +126,7 @@ One setup for every npm library repo the user owns, taken from their newest repo
 - `scripts/audit.py` lists what a repo has and lacks (`ok`, `missing`, `migrate`), and which packages are not on npm yet
 - `templates/` holds the workflows, configs and license to copy; tool versions are read from npm at setup time
 - new packages get a manual `0.1.0-stage.0` publish with `--otp`, then trusted publishing on npmjs.com, then `0.1.0` from CI
-- `references/testing.md` says which modules need property, model or oracle tests with fast-check, and which need none
+- test depth (property, model or oracle tests with fast-check) is decided with test-strategy
 - `scripts/scan_states.py` lists flags and status strings that form an implicit state machine, and whether a database stores them
 - `references/state-machines.md` says when to fix one in place and when a migration needs the user's approval
 - GitHub environments only when a release has more than one target, such as npm and the VS Code marketplace
@@ -135,13 +136,26 @@ One setup for every npm library repo the user owns, taken from their newest repo
 python3 skills/repo-setup/scripts/audit.py <repo>
 ```
 
+## test-strategy
+
+A hierarchy of tests, from the strongest guarantee to the weakest. It runs from types and formal verification through oracle, model and property tests to examples and integration tests. Each level says when it fits and when it costs more than it returns.
+
+- `scripts/audit_tests.py` lists each module's test kinds and the gaps. A gap is a signal in the code, such as a round-trip, state or untrusted input, that calls for more. `--changed <base>` limits it to a branch.
+- a regression test covers the rule the bug broke with a generated test, and keeps the smallest failing input as an example
+- `references/security.md` is the vulnerability test for security-fix. It tests the broken invariant with a generator biased toward the attack, fails on every seed, and holds no exploit
+- `references/fast-check.md` sets up property, model and oracle tests in TypeScript repos
+
+```
+python3 skills/test-strategy/scripts/audit_tests.py <repo>
+```
+
 ## security-fix
 
 A public pull request or pushed branch reveals a vulnerability before the release that fixes it. A manual `npm publish` hides it, but drops the provenance attestation, and package managers with trust policies then refuse the version. This skill:
 
 - rewrites the advisory description without exploit details, and keeps the original text in a private advisory comment
 - works on a local branch with no upstream, and never opens a pull request
-- reproduces the vulnerability with a failing test, then comments on the advisory that it is confirmed
+- reproduces the vulnerability with a test of the broken invariant, picked with test-strategy. The test fails on every seed and holds no exploit. Then it comments on the advisory that the vulnerability is confirmed
 - closes the advisory with a comment that says why when it does not reproduce consistently or does not merit an advisory
 - runs the project's checks locally, because CI does not see the code before the merge
 - bumps the version with changesets on the branch, so the push publishes at once instead of opening a version PR

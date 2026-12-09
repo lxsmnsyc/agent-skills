@@ -50,7 +50,7 @@ Before reading how the code works, pin down what it must do. Write it in a few l
 - **Outputs**: what callers read. Grep the call sites. Output that no caller reads, precision nobody needs, and ordering nobody relies on are all slack.
 - **Invariants and edge cases**: what the tests pin down (ties, empty input, stable order), and what they leave free.
 
-The contract is the yardstick for every option. An option is valid if it keeps the contract and passes the tests, however different its insides are.
+The contract is the yardstick for every option. An option is valid if it keeps the contract and passes the tests, however different its insides are. When the tests leave the contract loose, add an oracle test with the current implementation as the reference before trying options (see the test-strategy skill).
 
 ### 4. Analyze the structure
 

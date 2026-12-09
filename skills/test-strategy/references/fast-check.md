@@ -1,20 +1,6 @@
-# Test depth: properties, models and oracles
+# fast-check in TypeScript repos
 
-Example tests check the inputs someone thought of. Generated tests check inputs nobody thought of, and they pay off only where a module has a rule that holds for every input. Decide per module, from what the module does. Most modules need none of the three.
-
-## Which kind fits
-
-| The module | Test | What the test checks |
-| --- | --- | --- |
-| Pairs of inverse functions: parse and print, encode and decode, serialize and deserialize | property | `decode(encode(x))` equals `x` for any generated `x` |
-| Pure functions with a law: sort, normalize, merge, diff, format | property | the law: output is sorted and a permutation of the input, `normalize(normalize(x))` equals `normalize(x)`, `merge` is associative, `apply(a, diff(a, b))` equals `b` |
-| Code that must not throw on valid input: parsers, validators, compilers | property | any generated valid input returns without throwing |
-| Objects whose behavior depends on the order of calls: caches, stores, queues, pools, reactive graphs, undo stacks, state machines | model | after any generated sequence of calls, the object agrees with a small model (a `Map`, an array, a transition table) |
-| Code with a trusted reference: an older version, a native API (`JSON.parse`, `structuredClone`, `Intl`), a slow but simple version, another library | oracle | the module and the reference give the same output for any generated input |
-
-Skip generated tests for thin wrappers, I/O glue, UI layout, config, and code whose behavior is a call to another library. Example tests are enough there.
-
-An oracle is the right test for a rewrite, such as a perf-pass candidate or a fix that changes an algorithm. Keep the old implementation as the reference until the new one ships.
+How to write property, model and oracle tests with fast-check and vitest. Which modules need them is decided with the hierarchy in `SKILL.md`.
 
 ## Setup
 
@@ -73,6 +59,25 @@ test('LRU agrees with a Map model', () => {
 ```
 
 Use `fc.asyncModelRun` for async objects. Add a `GetCommand` and the other operations the same way.
+
+An oracle test generates inputs and compares the module with its reference. Keep the reference in the test folder, for example `test/model/oracle.ts`:
+
+```ts
+import { fc, test } from '@fast-check/vitest';
+import { expect } from 'vitest';
+import { sortStable } from '../src';
+import { sortStableNaive } from './oracle';
+
+test.prop([fc.array(fc.record({ key: fc.integer({ min: 0, max: 5 }), id: fc.nat() }))])(
+  'sortStable agrees with the naive version',
+  (items) => {
+    const byKey = (a: { key: number }, b: { key: number }) => a.key - b.key;
+    expect(sortStable(items, byKey)).toEqual(sortStableNaive(items, byKey));
+  },
+);
+```
+
+For async code whose result depends on the order promises settle, `fc.scheduler()` runs generated orders against a model.
 
 ## Rules
 
