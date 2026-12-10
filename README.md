@@ -85,6 +85,7 @@ python3 skills/goal-debate/scripts/debate.py docs/roadmaps/<slug>/debate status
 - Bugs found on the base branch are proven there and fixed in their own PR, so they ship without waiting for the feature.
 - `scripts/risk.py` counts the files that use each changed symbol, and flags entry-file exports, migrations, dependency changes and untested files. Each PR gets a Risk block (reach, undo, trade, coverage) with a rating. A high rating means a fresh review and the maintainer.
 - A fresh agent reviews each branch with pr-review, for at most two rounds, before the PR goes to the maintainer.
+- In a repo the user does not own, the repo's conventions replace the user's skills. Changesets and docs match the repo's style instead of plain-writing, the PR uses the repo's template, and ts-style, perf-pass and the roadmap are skipped. pr-review's `ownership.py` decides, and follows a fork to its parent.
 
 ## pr-review
 
@@ -96,6 +97,7 @@ Reviews answer four questions with evidence: is it the right change, does it wor
 - Blind review: the reviewer writes down what a complete change would include from the claim alone (`pr_info.py --blind`), before it reads the diff, then lists what is missing. `scripts/surface.py` finds docs, flags, env vars and messages outside the diff that still mention what the change removed or changed, and a missing changeset. For medium or high risk, or public API changes, a separate agent tests the docs without seeing the code.
 - Every change: scoped-checks' `checks.py` runs lint, typecheck, build and tests locally on the changed files, so private repos never start billed CI. `scripts/size_diff.py` measures build size.
 - Reviews are posted as comments, never as "request changes". The reviewer never approves. Approval goes to the maintainer, found by `scripts/pr_info.py`.
+- In a repo the user does not own (`own_repo` in `pr_info.py`, or `scripts/ownership.py`), the PR is judged by the repo's conventions only. Its changesets, docs and description are not checked against plain-writing, and there is no roadmap, ts-style or test-level finding.
 
 ## root-cause
 

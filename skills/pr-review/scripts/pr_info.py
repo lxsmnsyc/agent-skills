@@ -8,8 +8,9 @@ Usage:
 
 Output: title, body, author, base, head, changed files, a type hint (fix, feature,
 other), linked issues, repo visibility, the maintainer and how it was found, the
-session user, CI check results, roadmap nodes the change may belong to, and the
-base the branch policy expects for this kind of change (see branch_policy.py).
+session user, whether the user owns the repo (see ownership.py), CI check results,
+roadmap nodes the change may belong to, and the base the branch policy expects for
+this kind of change (see branch_policy.py).
 """
 import argparse
 import fnmatch
@@ -22,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import branch_policy  # noqa: E402
+import ownership  # noqa: E402
 
 
 def base_check(kind, base):
@@ -128,7 +130,7 @@ def from_github(ref):
               "additions,deletions,labels,isDraft,mergeable,url,headRepositoryOwner,"
               "isCrossRepository")
     pr = gh_json(["pr", "view", str(ref), "--json", fields])
-    repo = gh_json(["repo", "view", "--json", "nameWithOwner,visibility,owner"])
+    repo = gh_json(["repo", "view", "--json", "nameWithOwner,visibility,owner,viewerPermission"])
     owner_type = gh_json(["api", f"users/{repo['owner']['login']}", "--jq", "{type: .type}"])["type"]
     me = run(["gh", "api", "user", "--jq", ".login"], check=False) or None
     try:
@@ -139,6 +141,7 @@ def from_github(ref):
     files = [f["path"] for f in pr["files"]]
     root = run(["git", "rev-parse", "--show-toplevel"])
     who, how = maintainer(repo["owner"]["login"], owner_type, root, files, me)
+    own, own_reason = ownership.decide(me, repo["owner"]["login"], repo.get("viewerPermission"))
     return {
         "mode": "github",
         "number": pr["number"], "url": pr["url"], "title": pr["title"], "body": pr["body"],
@@ -154,6 +157,7 @@ def from_github(ref):
         "repo": repo["nameWithOwner"], "visibility": repo["visibility"],
         "maintainer": who, "maintainer_source": how, "session_user": me,
         "session_user_is_maintainer": bool(me and me in who),
+        "own_repo": own, "own_repo_reason": own_reason,
         "checks": [{"name": c["name"], "state": c["state"], "bucket": c.get("bucket")} for c in checks],
         "roadmap_nodes": roadmap_nodes(root, files, pr["body"]),
         **base_check(type_hint(pr["title"], [l["name"] for l in pr["labels"]], pr["headRefName"]),
@@ -175,6 +179,7 @@ def from_local(base, head):
     title = subjects[-1] if subjects else head
     body = log.replace("\x1e", "\n")
     me = run(["git", "config", "user.name"], check=False) or None
+    own = ownership.check()
     return {
         "mode": "local", "title": title, "body": body, "commits": subjects[::-1],
         "author": run(["git", "log", "-1", "--format=%an", head]),
@@ -187,6 +192,7 @@ def from_local(base, head):
         "repo": Path(root).name, "visibility": "local",
         "maintainer": [me] if me else [], "maintainer_source": "local review; the session user",
         "session_user": me, "session_user_is_maintainer": True,
+        "own_repo": own["own"], "own_repo_reason": own["reason"],
         "checks": [],
         "roadmap_nodes": roadmap_nodes(root, [f["path"] for f in files], body),
         **base_check(type_hint(title, [], head), base),

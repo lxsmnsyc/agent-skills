@@ -1,6 +1,6 @@
 # Pull request description
 
-Use this layout. Leave out sections that do not apply. Keep it short, exact and free of narration. If the plain-writing skill is installed, follow its rules.
+Use this layout. Leave out sections that do not apply. Keep it short, exact and free of narration. If the plain-writing skill is installed, follow its rules. In a repo the user does not own, use its PR template when it has one, and drop the Roadmap and Risk sections.
 
 ```
 <One or two sentences: what changes and why.>

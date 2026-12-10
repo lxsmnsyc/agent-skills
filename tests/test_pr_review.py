@@ -56,6 +56,22 @@ class PrReviewTest(unittest.TestCase):
         self.assertNotIn("files", blind)
         self.assertEqual(blind["title"], info["title"])
 
+    def test_local_repo_without_remote_is_owned(self):
+        out = script("pr_info.py", "--local", "--base", "main", "--head", "fix/sum", cwd=self.repo)
+        self.assertTrue(json.loads(out.stdout)["own_repo"])
+        own = json.loads(script("ownership.py", cwd=self.repo).stdout)
+        self.assertEqual((own["own"], own["reason"]), (True, "local repo with no remote"))
+
+    def test_ownership_decide(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ownership
+        self.assertTrue(ownership.decide("Me", "me", "ADMIN")[0])
+        self.assertTrue(ownership.decide("me", "some-org", "MAINTAIN")[0])
+        self.assertFalse(ownership.decide("me", "kobaltedev", "WRITE")[0])
+        self.assertFalse(ownership.decide("me", "kobaltedev", "READ")[0])
+        self.assertFalse(ownership.decide("me", "kobaltedev", None)[0])
+        self.assertIsNone(ownership.decide(None, None, None)[0])
+
     def test_notes_folder_outside_checkouts_is_cleaned(self):
         out = self.prepare()
         notes = Path(out["notes"])

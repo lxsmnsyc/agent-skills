@@ -1,7 +1,7 @@
 {
   "name": "agent-skills",
   "description": "Agent skills by lxsmnsyc: parallel-roadmap, goal-debate, pr-author, pr-review, root-cause, issue-author, perf-pass, changesets, scoped-checks, fewer-questions, repo-setup, test-strategy, security-fix, ts-style, plain-writing, ui-style, landing-page and docs-site. Debate a goal's cost before planning it, plan work as a dependency graph, ship small independent pull requests, review with evidence, find the root cause of bugs, open issues only for bugs in maintained versions, measure performance, run checks on the changed files only, skip questions that need no answer, set up library repos, pick the strongest test that pays for itself, ship security fixes without leaking them, write short, exact prose, build interfaces where the layout explains, design landing pages that sell, and structure docs sites by what the reader needs.",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "author": {
     "name": "Alexis Munsayac",
     "url": "https://github.com/lxsmnsyc"

@@ -30,6 +30,7 @@ python3 <skill>/scripts/pr_info.py 42                       # PR facts, type hin
 python3 <skill>/scripts/pr_info.py --local --base main --head fix/x
 python3 <skill>/scripts/pr_info.py 42 --blind                # the same, without the changed files
 python3 <skill>/scripts/branch_policy.py --type feature --base main    # does this kind of change belong on that base?
+python3 <skill>/scripts/ownership.py                         # does the user own the target repo? (fork-aware)
 python3 <skill>/scripts/worktrees.py prepare --pr 42         # base and head side by side in .git/review-worktrees/
 python3 <skill>/scripts/repro.py <base> <head> --copy <test> -- <command>   # fails on base, passes on head?
 python3 <skill>/scripts/size_diff.py <base> <head> --glob 'dist/**/*.js'     # build output size, raw and gzip
@@ -38,6 +39,22 @@ python3 <skill>/scripts/worktrees.py cleanup pr-42
 ```
 
 Work in the review worktrees, never in the user's own checkout. The user may be working there, and the review must not change their files.
+
+## Repos the user does not own
+
+The user's own skills set rules for the user's repos. In someone else's repo, the maintainers set the rules. `pr_info.py` reports `own_repo` (`ownership.py` alone gives the same answer). It is true when the user owns the target repo or has admin or maintain permission on it. When it is false, only the repo's own conventions count. These are its CONTRIBUTING file, PR template, lint and format config, CI, and the style of its existing code, tests, docs and changesets.
+
+So in a repo the user does not own, these are never findings:
+
+- **Prose style.** The PR's changesets, docs, comments, commit messages and description are not checked against plain-writing. Word choice, em-dashes and sentence length in someone else's text are the author's call. Flag text only when it is wrong, unclear to a user of the package, or breaks the repo's own documented rules.
+- **Changeset content.** A missing changeset is still a finding when the repo uses changesets. Its wording and bump level follow the repo's past changesets, not the changesets skill.
+- **Code style.** ts-style and ui-style do not apply. The repo's linter and formatter decide.
+- **Test level.** A test weaker than the test-strategy pick is a nit at most, never should-fix. Missing tests for changed behavior are still should-fix when the repo has tests for that code.
+- **Roadmap.** No roadmap node or `GOAL.md` check. A feature is judged against a linked issue or a maintainer's agreement in the thread, not against the user's roadmap.
+- **Perf numbers.** Ask for measurements only when the repo has benchmarks or a size limit, or you measured a loss.
+- **Risk block.** Rate the risk for the summary, but do not ask the PR for a Risk section the repo's template does not have.
+
+Proof, correctness, the premise check and the required checks apply in every repo. Write the review text itself by plain-writing: it is the user's own voice. When `own_repo` is null, gh could not tell. Treat the repo as not owned and say so in the summary.
 
 ## Steps
 
@@ -65,7 +82,7 @@ When a caller gives you the claim first and the branch later, write the file and
 
 ### 3. Evaluate by type
 
-Now read the diff (`gh pr diff` or `git diff <merge-base>..<head>`). Before you judge any line, compare the PR's approach with your Premise pick (see "Comparing your design with the PR's" in `references/premise.md`). A shown symptom-only fix, an unproven problem, or an existing feature that does the same job is blocking. A smaller design you can sketch is should-fix. A goal or cost only the maintainer can decide is a question for them. Then mark each expectation `met`, `missing` or `not needed`. List what the diff does that no expectation covers (see "Comparing the diff against them" in `references/blind-review.md`). Run `surface.py --base <base> --head <head>` and check each stale or changed mention. A missing acceptance criterion is blocking. A missing doc, changeset or test for changed behavior, or a stale mention in docs, is a should-fix finding. So is a test weaker than the level the test-strategy skill picks for the change. `audit_tests.py <head> --changed <base>` lists the gaps.
+Now read the diff (`gh pr diff` or `git diff <merge-base>..<head>`). Before you judge any line, compare the PR's approach with your Premise pick (see "Comparing your design with the PR's" in `references/premise.md`). A shown symptom-only fix, an unproven problem, or an existing feature that does the same job is blocking. A smaller design you can sketch is should-fix. A goal or cost only the maintainer can decide is a question for them. Then mark each expectation `met`, `missing` or `not needed`. List what the diff does that no expectation covers (see "Comparing the diff against them" in `references/blind-review.md`). Run `surface.py --base <base> --head <head>` and check each stale or changed mention. A missing acceptance criterion is blocking. A missing doc, changeset or test for changed behavior, or a stale mention in docs, is a should-fix finding. So is a test weaker than the level the test-strategy skill picks for the change, in a repo the user owns (see "Repos the user does not own"). `audit_tests.py <head> --changed <base>` lists the gaps.
 
 When the risk rating (step 5) is medium or high, or the change touches the public API or its docs, have the docs tested from outside: a new agent that sees only the docs and public signatures writes and runs tests (see "Docs tests" in `references/blind-review.md`). You have read the code, so do not write them yourself. A subagent reviewer reports "docs tests needed" to its caller instead.
 
@@ -83,6 +100,8 @@ Read `references/evaluation.md` for the full criteria and how to measure cost.
 4. Check that the fix addresses the cause, not only the one reproduced case. Look at the other callers of the changed code. A fix that passes `repro.py` can still be at the wrong place. Examples: a retry around a race, a cache over a call made in a loop, a null check where the null should never exist. `proven` only means the reported case is gone.
 
 **Feature.**
+
+In a repo the user does not own, skip the roadmap. Look for a linked issue or a maintainer's agreement instead. Without one, judge value as in item 3, but propose no roadmap entry.
 
 1. Find its roadmap node. `pr_info.py` lists nodes whose brief the body links to, or whose owned paths cover the changed files.
 2. **When a node matches**: the goal is agreed, so do not reopen it. Still question the approach. When the brief asks for a workaround, or for something the repo already has, ask the maintainer. Check every acceptance criterion in the brief, and run its `verify` command if it has one. Check the diff stays inside the node's owned paths. Then evaluate simplicity and cost as for any change.
@@ -156,4 +175,4 @@ Posted: comment review (link) | not posted, waiting for your go-ahead
 cleanup: no review worktrees left
 ```
 
-Write all review text by the plain-writing rules if that skill is installed: short sentences, exact paths and numbers, no metaphors.
+Write all review text by the plain-writing rules if that skill is installed: short sentences, exact paths and numbers, no metaphors. That governs only what you write. It is not a standard for the PR author's text in a repo the user does not own.

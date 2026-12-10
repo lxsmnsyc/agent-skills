@@ -66,7 +66,7 @@ Run it in the repo or the head worktree. It reads the diff for names, flags, env
 
 - **stale**: something that left the code is still mentioned outside the diff. In docs, examples, CLI help or user-facing text, it is a should-fix finding. In code, it is a bug: check that it still runs.
 - **changed**: docs or examples mention a name whose declaration changed. Read each mention and check that it still describes the new form.
-- **changeset**: the repo releases with changesets and the change has none. A should-fix finding, unless the change does not affect the published package (see the changesets skill).
+- **changeset**: the repo releases with changesets and the change has none. A should-fix finding, unless the change does not affect the published package (see the changesets skill). In a repo the user does not own, the changeset's wording and level follow the repo's past changesets, not the changesets or plain-writing skills.
 
 Its matches are leads, not verdicts. A plain-word name counts only where a line uses it as code. Drop a match that is something else, and say so in one line.
 

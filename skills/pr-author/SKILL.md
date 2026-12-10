@@ -19,7 +19,24 @@ python3 <skill>/scripts/ci_guard.py                 # will a push start billed C
 python3 <skill>/scripts/risk.py --base main          # reach, exports, data, dependencies, untested files, suggested rating
 ```
 
+pr-review's `ownership.py` says whether the user owns the target repo (see "Repos the user does not own").
+
 The scoped-checks skill provides `checks.py` (lint, format, typecheck, build, tests) in `<skills>/scoped-checks/scripts/`. The pr-review skill provides `repro.py` (fails on base, passes on head) and the review itself. This skill uses them from `<skills>/pr-review/scripts/`.
+
+## Repos the user does not own
+
+Run `python3 <skills>/pr-review/scripts/ownership.py` before the first commit. When `own` is false (a contribution to someone else's project, often from a fork), the repo's conventions replace the user's own skills. Read its CONTRIBUTING file, PR template, lint and format config, and a few recent merged PRs, changesets and commits, and match them.
+
+- **Prose.** Changesets, docs and code comments follow the repo's existing style, not plain-writing. Match the wording and length of past changesets. A changeset hook that rejects that style is not a reason to change it. Tell the user. PR descriptions and comments you post are the user's voice, so plain-writing still applies to them, inside the repo's template.
+- **PR description.** Use the repo's PR template when it has one. Otherwise use `references/pr-body.md` without the Roadmap and Risk sections. Keep the risk rating for the report to the user.
+- **Changeset level.** Follow the repo's past changesets and its maintainers, not the changesets skill's bump rules.
+- **Code style.** ts-style and ui-style do not apply. The repo's linter, formatter and existing code decide.
+- **Tests.** Match the repo's test style and tools. Use test-strategy to pick what to test, but do not add a test library or a test kind the repo does not use.
+- **Performance.** Skip step 5b unless the repo has benchmarks or a size limit, or the change touches code the maintainers measure.
+- **Roadmap.** No roadmap node. A feature should have an issue the maintainers agreed to. When it has none, suggest opening one with issue-author first.
+- **CI.** Never suggest edits to their workflows (step 7).
+
+Proof for fixes, checks, the self-review and the non-blocking rules apply in every repo. When `own` is null, gh could not tell. Treat the repo as not owned and say so.
 
 ## Asking the user
 
@@ -79,7 +96,7 @@ When you find a bug that exists on the base branch (not one your branch introduc
 
 A vulnerability is the exception. Do not open a fix PR, an issue or an inbox entry for it, and do not push a test that shows it. Stop and report it to the user, or to the orchestrator when you are a subagent, and fix it with the security-fix skill.
 
-1. **Confirm it on the base.** Write the smallest failing test. When the bug is one input of a class, add the stronger test the test-strategy skill picks for that class. Run it on the base with `repro.py` from pr-review, or in a worktree of the base. A bug you cannot show on the base is not ready for a fix PR.
+1. **Confirm it on the base.** Write the smallest failing test. When the bug is one input of a class, add the stronger test the test-strategy skill picks for that class, if the repo's test tools support it. Run it on the base with `repro.py` from pr-review, or in a worktree of the base. A bug you cannot show on the base is not ready for a fix PR.
 2. **Decide.**
    - **The cause is clear and the fix is small**: fix it in its own PR. `wt.py new fix/<slug> --base <base>`, add the failing test, fix, check, self-review, open the PR against the branch the policy gives for a fix (or for a hotfix, when the bug is in released code and cannot wait for the next release). It ships on its own, without waiting for your feature.
    - **The cause is unclear**: do not guess. Find it with the root-cause skill, which returns a diagnosis with the cause, the regression test and a verdict. A `fix-small` verdict comes back here as a fix PR. In a roadmap, add a `diagnose` node instead of running it inside your node.
@@ -95,7 +112,7 @@ Run the project's checks in the worktree on what the branch changed: `python3 <s
 
 ### 5b. Performance pass
 
-When the change is a finished feature on code that runs often (render loops, request handlers, parsers, startup) or adds to what a browser downloads, run the perf-pass skill on it now, before the self-review: measure, try several options, keep the one with the best gain for its cost. Put its numbers in the PR's Cost section. Skip the full pass for fixes, docs and changes with no measurable cost, and say so in the PR. A fix on such code still gets one measurement of its trade in step 5c.
+In a repo the user does not own, skip this step unless the repo has benchmarks or a size limit. When the change is a finished feature on code that runs often (render loops, request handlers, parsers, startup) or adds to what a browser downloads, run the perf-pass skill on it now, before the self-review: measure, try several options, keep the one with the best gain for its cost. Put its numbers in the PR's Cost section. Skip the full pass for fixes, docs and changes with no measurable cost, and say so in the PR. A fix on such code still gets one measurement of its trade in step 5c.
 
 ### 5c. Risk
 
@@ -135,14 +152,14 @@ Run at most two review rounds. If blocking findings remain after the second, sto
 
 ### 7. Open the pull request
 
-1. Run `ci_guard.py`. On a private repo where a push would start workflows, ask the user before pushing: CI minutes there are billed. Until they say yes, keep the branch local and report the local checks. A draft saves CI runs only when the workflows skip drafts. When `runs_on_drafts` lists workflows, tell the user once, and suggest adding `if: ${{ !github.event.pull_request.draft }}` to their jobs and `ready_for_review` to their `pull_request` types (repo-setup's `check.yml` has both). Do not edit the workflows in this PR.
+1. Run `ci_guard.py`. On a private repo where a push would start workflows, ask the user before pushing: CI minutes there are billed. Until they say yes, keep the branch local and report the local checks. A draft saves CI runs only when the workflows skip drafts. When `runs_on_drafts` lists workflows, tell the user once, and, in a repo the user owns, suggest adding `if: ${{ !github.event.pull_request.draft }}` to their jobs and `ready_for_review` to their `pull_request` types (repo-setup's `check.yml` has both). Do not edit the workflows in this PR.
 2. Rebase onto the latest base, and rerun the checks if the base moved.
-3. Write the description from `references/pr-body.md`: what and why, changes, proof (the failing test on the base and passing on the branch, for fixes), roadmap node, cost, the Risk block from step 5c, and anything not done.
+3. Write the description from `references/pr-body.md`, or from the repo's template in a repo the user does not own. Include what and why, changes, proof (the failing test on the base and passing on the branch, for fixes), roadmap node, cost, the Risk block from step 5c, and anything not done.
 4. `git push -u origin <branch>` and `gh pr create --draft --base <base> --body-file <file>`. Do not merge it.
 5. Keep it a draft until the review is clean: no blocking and no should-fix findings left. A fresh review that runs after the PR is open (a roadmap worker's "fresh review needed") usually takes two or three rounds of fixes. Each push to a ready PR starts CI again. When the review is clean and the local checks pass on the final commit, run `gh pr ready <n>`. When the review was already clean before the PR was opened, mark it ready right away. If the review stops with blocking findings left after two rounds, leave it a draft and say why.
 6. If the PR is a roadmap node and the roadmap's merge policy is `auto`, the orchestrator decides with `plan.py can-merge --risk <rating>` and may merge it without the user (parallel-roadmap, "Auto-merge"). Report the rating so it can. A high rating always goes to the maintainer. Otherwise, hand it to the maintainer as pr-review describes: if the user is the maintainer, give them the link, the evidence and `gh pr review <n> --approve`. Otherwise post a short comment that it is ready for maintainer approval and mention them.
 
-Write all PR text by the plain-writing rules if that skill is installed.
+Write all PR text by the plain-writing rules if that skill is installed. In a repo the user does not own, it covers the description and comments only (see "Repos the user does not own").
 
 ### 8. Keep it mergeable
 
