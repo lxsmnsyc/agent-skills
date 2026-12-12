@@ -26,8 +26,9 @@ When the reporter or a co-maintainer works on the fix too, use the advisory's te
 
 1. Find the release branch: the branch whose push triggers the publishing workflow. Read the `on.push.branches` trigger of the release workflow in `.github/workflows/` (for example `main`, `next` or `release/1.x`). If several branches qualify, or the affected version line is released from a maintenance branch, ask the user which one to use. The steps below call it `<release-branch>`.
 2. Draft the GitHub Security Advisory if none exists yet (`gh api repos/{owner}/{repo}/security-advisories` or the Security tab), and request a CVE on the draft. A draft stays private. The CVE can take a few days, so ask for it before the release, not after.
-3. Review the advisory description. The description is published with the advisory, so it must not teach anyone how to exploit the vulnerability. A description from the reporter often does.
-   - Post the original description as a comment on the advisory first, so the details stay with the collaborators. Quote it in full and say it is the reporter's original text.
+3. Review the advisory title and description. Both are published with the advisory, so neither may teach anyone how to exploit the vulnerability. A title or description from the reporter often does.
+   - Post the original title and description as a comment on the advisory first, so the details stay with the collaborators. Quote them in full and say they are the reporter's original text.
+   - Rewrite the title when it names a function, file, parameter, payload or attack step. The title names the vulnerability class and the affected package or feature, for example "Prototype pollution in query string parsing". Keep a reporter's title that already meets this.
    - Rewrite the description with the plain-writing skill, under these headings:
      - **Summary**: one or two sentences on the vulnerability class (the CWE) and the affected package.
      - **Impact**: who is affected and what an attacker can do, in general terms.
@@ -35,7 +36,7 @@ When the reporter or a co-maintainer works on the fix too, use the advisory's te
      - **Workarounds**: what users can do before they upgrade, or "None".
      - **References**: the CVE and links that are already public.
    - Remove proof-of-concept code, payloads, exact requests, step-by-step reproduction, the vulnerable file and line, internal hosts and paths, and any secret or token.
-   - Update the draft with `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -F description=@<file>`. Write `<file>` to a temporary folder outside the repo.
+   - Update the draft with `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -f summary='<title>' -F description=@<file>`. The API calls the title `summary`. Write `<file>` to a temporary folder outside the repo.
    - Post the comment with `gh api repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments -F body=@<file>`. Fix a comment with `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments/{comment_id} -F body=@<file>`.
 4. Update the local `<release-branch>` from the remote (`git fetch origin && git switch <release-branch> && git merge --ff-only origin/<release-branch>`).
 5. Create a local-only branch from `<release-branch>`, for example `security/<short-name>`. Do not set an upstream for it. Then guard it against pushes:
