@@ -51,10 +51,9 @@ When the reporter or a co-maintainer works on the fix too, use the advisory's te
 
      Make it executable with `chmod +x`.
    - When `core.hooksPath` is set (husky and similar tools), git ignores `.git/hooks`, and the hooks folder is usually tracked. Do not write there. Tell the user the branch has no push guard.
-6. Confirm the vulnerability on the branch. Write a test that reproduces it on the code of `<release-branch>` and check that the test fails. This test becomes the regression test of step 7. Pick its kind with the test-strategy skill and read its `references/security.md`:
-   - Test the invariant the vulnerability breaks with generated inputs biased toward the attack's class, so a variant of the attack fails too. Keep the smallest failing input as an example test next to it.
-   - A generated test confirms the vulnerability only when it fails on every one of at least 5 seeds.
-   - Name the test after the invariant. Do not copy the reporter's proof of concept, a CVE or GHSA ID, or words like "exploit" into the test. The test goes public with the fix.
+6. Confirm the vulnerability on the branch. Write a test that reproduces it on the code of `<release-branch>` and check that the test fails. This test becomes the regression test of step 7.
+   - Load the test-strategy skill and follow its `references/security.md` to write the test. It decides the test's kind, the invariant to test, how many seeds must fail and how to name it. Do not pick the kind here.
+   - The test goes public with the fix, so it must hold no working exploit: no reporter proof of concept, no CVE or GHSA ID.
    - Never write "not affected", "covered" or "fixed" for a mode, decoder, entry point or release line without running the reproduction against it. Run it against each one, and against the published tarballs of each release line (for example `npm pack <pkg>@<version>`). Passing property tests are evidence only for the shapes they generate. When reporting, list which modes and versions were probed and which were not, and say what was run.
    - When it reproduces, leave a comment on the advisory. Say the vulnerability is confirmed, name the version and commit, and say a fix is in progress. Post it the same way as the comment of step 3.
    - When it does not reproduce, do not start a fix. Tell the user, and ask the reporter for the missing details in an advisory comment.
