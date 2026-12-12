@@ -79,6 +79,33 @@ Run a destructive action right away and offer undo, for example in a toast. Keep
 - Meet WCAG AA contrast. Never carry meaning with color alone. Pair it with an icon, text or shape.
 - Use semantic color tokens (such as `surface`, `text-muted`, `danger`) instead of raw colors, so dark mode works.
 
+## Build what was approved
+
+When the user approves a prototype, board or mockup, it is the spec. The build matches its layout, structure, pieces, widths, animation and detail.
+
+- Do not blend it with the current screen, keep old sections "for substance", or put old internals under a new shell. Meeting halfway is a deviation.
+- The current component supplies behaviour and the inventory only. Every element it has keeps a place, and that place is the one the prototype gives it. Only swap made-up numbers for measured ones, and say so.
+- Do not cut a part because it is hard. If a part cannot be built, say so and ask before cutting it, not in a "Not done" list afterwards.
+- Before you draw a redesign of an existing screen, read its component, not a summary. List every control, section and piece of state, and mark each kept, moved or dropped with a reason. Label anything new as a proposal.
+- Tell every build worker this in its brief. Record each spot where it could not follow the design as a deviation.
+
+## Check it in a browser
+
+Before you call UI work done, open it in a real browser at the same viewport as the prototype. Unit tests in a fake DOM miss layout and CSS collisions, such as a shared class name in a shadow root.
+
+- Take a screenshot of each changed view and state, and compare it with the design line by line. Read every artboard first, including flow and caption boards.
+- Fix the differences, or say plainly that you did not check in a browser.
+- Open screenshots for the user only when they must choose between options, such as logo concepts. Describe routine checks in text.
+- Remote images can load slowly in dev. Blank squares in a quick capture are not a bug.
+
+## Tuning a visual to a reference
+
+When a 3D shape or visual must match a reference, do not iterate by guessing. Early on, build a prototype page. Give it live sliders for every shape and placement parameter, a saved camera view, free rotation and the reference beside it.
+
+- Change only what the user names. Never move the camera, tilt or other parameters as a side effect.
+- Keep a copy of every version the user approves, so a revert is exact.
+- Compare renders with the reference at the user's saved angle before you report.
+
 ## Symptoms of generated design
 
 These patterns mark an interface as generated. Remove them when you find them.
