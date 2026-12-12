@@ -13,6 +13,8 @@ How to run nodes with several agents at once, ship their work, and keep the plan
 - The loop
 - Keeping the orchestrator's context small
 - Spawning a worker
+- Briefs built on earlier work
+- Stopping agents and background jobs
 - Sequential mode
 - Already fulfilled work
 - Unproven problems
@@ -21,6 +23,7 @@ How to run nodes with several agents at once, ship their work, and keep the plan
 - Direct commits
 - Shared and exclusive resources
 - Contract change requests
+- Status updates
 - Gates
 - Failure handling
 - Running a wave as a Workflow
@@ -110,6 +113,8 @@ Until the first open release is done, nodes of later milestones that touch the r
 
 `ready --json` gives `held_by` for each held node, and `publish` for a release node. Do not spawn a worker for a release node with `publish: changesets`. Stop at its gate: link the release pull request the changesets bot keeps open, and list the nodes it ships. The maintainer merges it. When it merges, set the release node to `done`, and the curator sets the shipped nodes to `released`. The next release becomes the fence, and the held pull requests can merge after a rebase.
 
+Open work and known bugs block a release. When the user asks "anything left? otherwise release", the answer is the list of open nodes and known bugs, and the release waits unless the user says to ship with them. When a fuzz run or a review finds differences from the reference before a release, add a fix node and start it. Do not offer to ship with them listed as known. A fix release fixes the whole bug class, not only the cases found so far. Do not split the leftovers into a new node and ship around them. Claim "whole class fixed" only with a check over the whole input space, such as an exhaustive or invariant run. The samples the fix was written against are not enough.
+
 Work that must ship early in spite of its milestone moves to the earlier milestone, or goes behind a flag that stays off.
 
 Use an integration branch instead only when the user asks for it, or when the main branch must never contain partial work and flags are not an option. Then workers target `roadmap/<slug>`, and the user merges that branch at the end.
@@ -128,8 +133,8 @@ Waves printed by `plan.py status` are a forecast in both modes. The decision to 
 3. `python3 <skill>/scripts/plan.py <root> ready --json`. The list is sorted by priority, then by critical path. Take up to `--max-parallel` nodes from the top.
 4. Set each one to `status: active` and commit that: on the batch branch in batch mode, on the main branch in direct mode. For a story's first child, also create the story branch and set the story `active` (see "Stories"). Keep the commit to the brief files only.
 5. Spawn the workers in a single message so they run at the same time (see "Spawning a worker"). In sequential mode, spawn only the first one.
-6. When a worker returns, act on its reply (see "Merging and verification"). In `self` mode the worker has already reviewed and checked it. In `fresh` mode, spawn the reviewer.
-7. When the pull request merges or the commit lands (on the batch, in batch mode), set `status: done` and `spent:`. Spent is the tokens of the worker, the reviewer and any fix rounds, added up from their usage reports. Run the curator at checkpoints, which ends with `plan.py <root> archive --apply`. At each checkpoint, run `plan.py cut` and cut the batch when it is due (see "Batches").
+6. When a worker returns, act on its reply (see "Merging and verification"). In `self` mode the worker has already reviewed and checked it. In `fresh` mode, spawn the reviewer. Once its reply is used and no fix round is coming, stop the worker (see "Stopping agents and background jobs").
+7. When the pull request merges or the commit lands (on the batch, in batch mode), set `status: done` and `spent:` at once. When the maintainer says a pull request merged, close its node in the same turn. Do not hold the status change for a later batch, and do not ask first. Spent is the tokens of the worker, the reviewer and any fix rounds, added up from their usage reports. Run the curator at checkpoints, which ends with `plan.py <root> archive --apply`. At each checkpoint, run `plan.py cut` and cut the batch when it is due (see "Batches").
 8. Stop at gates (see "Gates"). At checkpoints, end the session (see "Keeping the orchestrator's context small"). Otherwise go to step 1.
 
 ## Keeping the orchestrator's context small
@@ -147,6 +152,25 @@ Use the Agent tool with `isolation: "worktree"` and the model from `ready --json
 Before spawning, check that the base branch already contains what the worker needs: the frozen contracts and the outcomes of its dependencies. Agent worktrees start without the gitignored files of the main checkout. Claude Code copies the ones that `.worktreeinclude` names, so when the checks need a file such as `.env`, check that its pattern is listed there.
 
 Check the machine before a wide wave. Each worktree may need its own dependency install and dev server. If memory is tight or the load is high, lower `--max-parallel`. The pr-author skill has a capacity check for this.
+
+Run the check before each spawn, not once per run. Read the machine's real numbers: free memory, swap use and its growth, load against core count, and heavy processes other sessions run. Do not assume a spec. Spawn only when there is room. Never run two heavy builds (compilers, large test suites) at once, and do the work inline when it is a few tool calls. A machine that swaps turns a short build into a long one, so a wide wave that swaps finishes later than a narrow one. Read-only scans count too: prefer one agent over two. This holds inside a worker as well. Its brief says: one check at a time, in the foreground, with a long `timeout`. After a timeout, confirm with `ps` that the old process is gone, kill it by pid, and only then run anything again. Leave nothing running at the end.
+
+## Briefs built on earlier work
+
+A brief is all a worker reads, so what the brief leaves out is lost.
+
+- **Prior art.** When the design names prior art (a library, a spec, another project), read its API and write its rules into the brief. List each deliberate deviation. A summary in a debate ledger or wave report is not enough: debate summaries and spike briefs tend to narrow the API they cite. When a node widens or reshapes an API toward prior art, diff every form against the prior art's docs. Show the user each extra form before briefing.
+- **Limits that workers added.** A restriction a worker added while building a node is not the maintainer's decision. This holds even when it sits in `decisions.md` and a review passed it. Before a debate or brief treats such a limit as fixed, find who decided it: the brief, the user, or a worker's outcome. If it narrows the brief or the named prior art, ask the maintainer. Mark worker-made limits as such.
+- **State notes.** Not every entry in the decision record is a rule. An entry like "there is no X" can describe the project as it was. Tell a recorded rule (a choice with reasons and rejected options) from a state note. Flag only real rule reversals. Update a stale state note as part of the plan, and do not raise it as a conflict.
+
+## Stopping agents and background jobs
+
+A finished agent that stays listed, or leaves shells behind, costs tokens and memory, and users notice it.
+
+- **Stop finished agents.** Once a worker or reviewer has delivered its report and no fix round or recheck is coming, stop it with TaskStop. Do this when its result is used, not at the end of the batch. A reply that says the agent is "waiting on its own background work" means it is still alive.
+- **Check for leftovers.** After each hand-back, list the shells the session started (`pgrep -P <claude pid>`, or `ps -eo pid,etime,command | grep -E "until |while |sleep"`). Kill wait loops and `sleep N; echo tick` timers. Leave real commands such as the test script alone. A "completed" status does not mean the shells stopped.
+- **Brief the waits.** A rule like "no polling loops" is not enough, because workers still start them. Name the forbidden shapes in the brief. They are pollers on task output files, `until grep ...; do sleep N; done` loops, `pgrep -f <pattern>` waits (they match their own command line and never end) and self-wake timers. Say: start each long command once, in the background, and wait for its exit notice. Start at most one waiter for the whole run. When woken early, read the log once and end the turn. Never wait on a file without checking that its writer is alive, and prefer waiting on a pid. Reply once. A foreground wait that passes the Bash time cap moves to the background and keeps running. A worker that sees no result then starts another. A message sent to a busy worker backgrounds its running call the same way. Do not message a worker that is waiting on a build.
+- **Do not resume a worker whose worktree is gone.** A worktree worker that stops before changing anything has its worktree removed. Resuming it puts it in the main checkout, which holds the maintainer's work. Spawn a fresh worker with `isolation: "worktree"` instead. Every worker brief starts with a safety check: `git rev-parse --show-toplevel` must contain `.claude/worktrees/` before any state-changing git command.
 
 ## Sequential mode
 
@@ -258,7 +282,7 @@ A node with `ship: commit` in `ready --json` opens no pull request. `plan.py` gi
 
 1. Run `can-merge` as in "Auto-merge". A verdict of `auto` with method `commit` lets the commit land. With `maintainer`, push the branch and open a pull request against the target for the maintainer, with the reasons.
 2. In the worker's worktree (or the checkout that has the branch), rebase onto the current target: `git fetch`, then `git rebase <target>` (`origin/<target>` when the branch is pushed). If the target moved, rerun the fast check.
-3. Squash the branch into one commit. Use `pr_title` as the subject and link the brief in the body: `git reset --soft <target>`, then `git commit -m "<pr_title>" -m "Roadmap node: <root>/nodes/<id>/brief.md"`. Follow the repo's commit convention when it differs.
+3. Squash the branch into one commit. First check that the branch contains the target's tip (`git merge-base --is-ancestor <target> HEAD`). If the rebase of step 2 failed, for example on unstaged edits, stop the chain. `reset --soft` keeps the branch's tree, so the commit would revert every commit the branch lacks. Commit pending edits before the rebase, and after landing check `git show --stat HEAD` for deletions you did not expect. Use `pr_title` as the subject and link the brief in the body: `git reset --soft <target>`, then `git commit -m "<pr_title>" -m "Roadmap node: <root>/nodes/<id>/brief.md"`. Follow the repo's commit convention when it differs.
 4. Fast-forward the target to it. With a remote: `git push origin HEAD:<target>`. Git rejects the push when the target moved meanwhile. Then go back to step 2. When branches stay local and a checkout has the target checked out, run `git merge --ff-only <branch>` there, only when its tree is clean. When no checkout has it, run `git fetch . <branch>:<target>`. Never force the update.
 5. Delete the node's branch. Record the commit hash in the outcome, set the node to `done`, and run the checks on the updated target. If they fail, revert the commit on the target at once. Set the node back to `todo` with the failure in its log, and tell the user.
 
@@ -285,6 +309,10 @@ The orchestrator then decides:
 For a contract with `audience: public`, the user decides. Show them the request next to the current Design section. Accepting clears `approved:`, and the contract is approved again only once they agree to the new design.
 
 Without this rule, one worker's quick fix to a shared type breaks every parallel branch that builds on it.
+
+## Status updates
+
+A status update lists what changed, what is ready for the user, and what is running. State the bugs that remain in shipped tools in its first lines. Word them as the user sees them ("fmt can drop a comment"), not as a node name or a footnote. Leave out items the maintainer deliberately parked, such as a pull request held open on purpose. Mention one again only when it changes or needs a decision.
 
 ## Gates
 
