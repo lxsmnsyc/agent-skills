@@ -32,6 +32,6 @@ Report gzip or brotli sizes for files the browser downloads; raw sizes mislead b
 - **Warm up.** The first runs include JIT compilation, cold caches and disk reads. `bench.py --warmup 2` drops them.
 - **Repeat.** At least 10 runs for runtime. Report the median and the spread, never one run.
 - **Interleave.** Compare checkouts in alternating order (`bench.py` does this), so slow drift in machine load does not favor one side.
-- **Quiet machine.** Stop other heavy work, including other agents' builds and tests. Do not run two benchmarks at the same time.
+- **Quiet machine.** Stop other heavy work, including other agents' builds and tests. Do not run two benchmarks at the same time. Check the load first (`uptime`, then the top CPU users). When the 5-minute load average is near the core count or above, skip the timing run and tell the user. Timings on a busy machine are noise. Bundle size does not depend on load and can always run. A skipped benchmark never blocks the PR.
 - **Same input.** Fixed seeds, fixed data files, the same build mode (production, minified) on every side.
 - **Production builds.** Development builds have extra checks and no minification; their numbers do not transfer.
