@@ -61,7 +61,9 @@ Run `capacity.py`. It weighs free memory, CPU load, free disk and existing workt
 
 Never work directly in the user's main checkout when it has uncommitted changes. Those are theirs.
 
-Never run `git stash` when working with worktrees. All worktrees of a repo share one stash list. A stash made in one worktree can be popped or dropped in another, by you or by another agent. The changes then land on the wrong branch or are lost. To set work aside, commit it on its branch (a `wip:` commit you amend or squash later), or open a new worktree for the other task.
+Never run `git stash` when working with worktrees. All worktrees of a repo share one stash list. A stash made in one worktree can be popped or dropped in another, by you or by another agent. The changes then land on the wrong branch or are lost. To set work aside, commit it on its branch (a `wip:` commit you amend or squash later), or open a new worktree for the other task. The same goes for before/after checks: use a scratch worktree or `git show <base>:<path>`, and tell subagents.
+
+Work on the branch that is checked out. Switch or create branches only when the request says to, unless the repo says otherwise. Before you say what is pushed or in sync, run `git fetch` and compare. See `references/habits.md`.
 
 A new worktree has none of the main checkout's gitignored files, such as `.env`, so tests and dev servers that need them fail there. `wt.py new` copies the gitignored files that `.worktreeinclude` names (gitignore syntax, at the repo root) and lists them under `copied`. Claude Code does the same for the worktrees it creates. When checks need a gitignored file and the repo has no `.worktreeinclude`, tell the user and suggest adding one with that file's pattern.
 
@@ -85,7 +87,7 @@ When building a roadmap node, the node's brief is the spec. Stay inside its owne
 
 Read `references/non-blocking.md`. The short version:
 
-- **One concern per PR.** A feature, a fix and a refactor are three PRs.
+- **One concern per PR.** A feature, a fix and a refactor are three PRs. Small chores the user asks for in one message share one PR. Rework of an open PR goes on its branch, not a second PR. In a stack, a fix goes on the branch that introduced the thing.
 - **Small.** A reviewer reads it in one sitting.
 - **Mergeable alone.** Unfinished features hide behind a flag or stay unreachable. Breaking changes go through expand, migrate, contract. Nothing depends on a PR that has not merged, unless it is stacked on purpose (step 4).
 - **Touch shared files lightly.** Append to registries. Do not reformat or reorder files you do not own.
@@ -108,7 +110,7 @@ A vulnerability is the exception. Do not open a fix PR, an issue or an inbox ent
 
 ### 5. Check
 
-Run the project's checks in the worktree on what the branch changed: `python3 <skills>/scoped-checks/scripts/checks.py <worktree> --run --install --changed <base>`. The scoped-checks skill says what each check covers and when to run the full set. All of them must pass. When a check also fails on the base, say so in the PR and do not try to fix unrelated failures in this PR.
+Run the project's checks in the worktree on what the branch changed: `python3 <skills>/scoped-checks/scripts/checks.py <worktree> --run --install --changed <base>`. The scoped-checks skill says what each check covers and when to run the full set. All of them must pass. When a check also fails on the base, say so in the PR and do not fix it in this PR. CI runs the full suite, so the failure still fails this PR: fix it in its own PR into the base, and do not mark this one ready while the base is red.
 
 ### 5b. Performance pass
 
@@ -129,7 +131,7 @@ Rate it low, medium or high. The script's suggestion is a floor: raise it for a 
 
 Skip this step only for changes with no code or behavior in them, such as a typo in prose or a comment. Say in the PR that it was skipped and why. For everything else, review in one of two modes. Use the mode the caller gives you (a roadmap worker gets it as `review` from `plan.py ready --json`). Without one, use self mode for S changes and docs or chore changes, and fresh mode for the rest. A high risk rating from step 5c always uses fresh mode.
 
-**Fresh mode.** Spawn a fresh agent to review the branch with the pr-review skill in local mode. Give it only the repo path, the base and the branch name. Do not give it your reasoning or a summary of what you did, because a reviewer that sees your reasoning tends to agree with it. The reviewer runs the full checks, so do not run them again on the same commit. A subagent cannot spawn agents. If you are one, as a roadmap worker is, skip the review, open the pull request, and report "fresh review needed": the caller spawns the reviewer and sends you its findings.
+**Fresh mode.** Spawn a fresh agent that invokes the pr-review skill in local mode, not a generic reviewer agent. Only pr-review reproduces fixes and runs the repo's checks. Use one agent per PR, in its own worktree. Give it only the repo path, the base and the branch name. Do not give it your reasoning or a summary of what you did, because a reviewer that sees your reasoning tends to agree with it. The reviewer runs the full checks, so do not run them again on the same commit. A subagent cannot spawn agents. If you are one, as a roadmap worker is, skip the review, open the pull request, and report "fresh review needed": the caller spawns the reviewer and sends you its findings.
 
 ```
 Review <branch> against <base> in <repo> with the pr-review skill, in local mode. Do not post anything.
@@ -155,15 +157,15 @@ Run at most two review rounds. If blocking findings remain after the second, sto
 1. Run `ci_guard.py`. On a private repo where a push would start workflows, ask the user before pushing: CI minutes there are billed. Until they say yes, keep the branch local and report the local checks. A draft saves CI runs only when the workflows skip drafts. When `runs_on_drafts` lists workflows, tell the user once, and, in a repo the user owns, suggest adding `if: ${{ !github.event.pull_request.draft }}` to their jobs and `ready_for_review` to their `pull_request` types (repo-setup's `check.yml` has both). Do not edit the workflows in this PR.
 2. Rebase onto the latest base, and rerun the checks if the base moved.
 3. Write the description from `references/pr-body.md`, or from the repo's template in a repo the user does not own. Include what and why, changes, proof (the failing test on the base and passing on the branch, for fixes), roadmap node, cost, the Risk block from step 5c, and anything not done.
-4. `git push -u origin <branch>` and `gh pr create --draft --base <base> --body-file <file>`. Do not merge it.
-5. Keep it a draft until the review is clean: no blocking and no should-fix findings left. A fresh review that runs after the PR is open (a roadmap worker's "fresh review needed") usually takes two or three rounds of fixes. Each push to a ready PR starts CI again. When the review is clean and the local checks pass on the final commit, run `gh pr ready <n>`. When the review was already clean before the PR was opened, mark it ready right away. If the review stops with blocking findings left after two rounds, leave it a draft and say why.
+4. `git push -u origin <branch>` and `gh pr create --draft --base <base> --body-file <file>`. Do not merge it. Run each outward command (push, create, edit, ready, comment) in its own Bash call, never chained: auto mode denies chains. Say so in subagent briefs. Never write `fixes #N` or another closing keyword before a number in a commit that lands on the default branch. Link other repos by URL, not by a local path.
+5. Keep it a draft until the review is clean: no blocking and no should-fix findings left. A fresh review that runs after the PR is open (a roadmap worker's "fresh review needed") usually takes two or three rounds of fixes. Each push to a ready PR starts CI again. When the review is clean and the local checks pass on the final commit, run `gh pr ready <n>`. When the review was already clean before the PR was opened, mark it ready right away. Wait for the push's CI run to appear before `gh pr ready`. Both in the same second cancel the real run and block the merge box. Only a new commit clears it. If the review stops with blocking findings left after two rounds, leave it a draft and say why.
 6. If the PR is a roadmap node and the roadmap's merge policy is `auto`, the orchestrator decides with `plan.py can-merge --risk <rating>` and may merge it without the user (parallel-roadmap, "Auto-merge"). Report the rating so it can. A high rating always goes to the maintainer. Otherwise, hand it to the maintainer as pr-review describes: if the user is the maintainer, give them the link, the evidence and `gh pr review <n> --approve`. Otherwise post a short comment that it is ready for maintainer approval and mention them.
 
 Write all PR text by the plain-writing rules if that skill is installed. In a repo the user does not own, it covers the description and comments only (see "Repos the user does not own").
 
 ### 8. Keep it mergeable
 
-When the base moves and the PR conflicts, rebase onto the base, resolve the conflicts in the worktree, rerun the checks, and push with `--force-with-lease`. Resolve conflicts by keeping both sides' intent. When that is not clear, ask the author of the other change or the user.
+When the base moves and the PR conflicts, rebase onto the base, resolve the conflicts in the worktree, rerun the checks, and push with `--force-with-lease`. Resolve conflicts by keeping both sides' intent. When that is not clear, ask the author of the other change or the user. Resolve conflicts on the branch that has the open PR (`gh pr list --head <branch>`), not on a new branch. When merging a release branch into the base, port every hunk of the branch, security guards first. Never take the base's side of a file wholesale (`references/habits.md`).
 
 ### 9. Clean up
 
