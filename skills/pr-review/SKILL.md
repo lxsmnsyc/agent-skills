@@ -50,7 +50,7 @@ So in a repo the user does not own, these are never findings:
 - **Changeset content.** A missing changeset is still a finding when the repo uses changesets. Its wording and bump level follow the repo's past changesets, not the changesets skill.
 - **Code style.** ts-style and ui-style do not apply. The repo's linter and formatter decide.
 - **Test level.** A test weaker than the test-strategy pick is a nit at most, never should-fix. Missing tests for changed behavior are still should-fix when the repo has tests for that code.
-- **Roadmap.** No roadmap node or `GOAL.md` check. A feature is judged against a linked issue or a maintainer's agreement in the thread, not against the user's roadmap.
+- **Roadmap.** No roadmap node or `GOAL.md` check. The same holds in the user's own repo when it has no roadmap setup. Never write "no roadmap node", "node" or "brief" in review text there. Say "no linked issue covers this" instead. A feature is judged against a linked issue or a maintainer's agreement in the thread, not against the user's roadmap.
 - **Perf numbers.** Ask for measurements only when the repo has benchmarks or a size limit, or you measured a loss.
 - **Risk block.** Rate the risk for the summary, but do not ask the PR for a Risk section the repo's template does not have.
 
@@ -144,7 +144,7 @@ Before posting anything to GitHub, show the user the review text and ask, unless
 
 A roadmap with an `auto` merge policy lets the orchestrator merge clean PRs without the maintainer; the reviewer's verdict is one of its inputs (`--review-clean` means no blocking and no should-fix findings). The reviewer still never approves. Otherwise, the approval goes to the maintainer that `pr_info.py` reports:
 
-- **The maintainer is the user in this session**: give them the evidence summary and the exact command to approve (`gh pr review <n> --approve`), and let them run it or tell you to.
+- **The maintainer is the user in this session** (`session_user_is_maintainer: true`): never @-mention their login in the posted text. The review goes out from their own account. Write "needs maintainer sign-off" and hand the decision over in chat. Give them the evidence summary and the exact command to approve (`gh pr review <n> --approve`), and let them run it or tell you to.
 - **The maintainer is someone else**: post a short comment review that says the PR is ready for maintainer approval, with the evidence summary, and mention the maintainer's login so they are notified.
 
 In local mode, post nothing. Return the findings and the verdict to the caller.
