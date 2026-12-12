@@ -23,6 +23,8 @@ A repo that already matches the setup gets an audit with every line `ok`. Steps 
   - Draft pull requests skip the check until they are marked ready, so review fixes do not use CI minutes.
   - A new push cancels the older run of the same pull request (`concurrency` with `cancel-in-progress` on pull requests only). Runs on `main` are never cancelled.
   - Changes only under `docs/**` skip both workflows. Roadmaps, debates, proposals and decisions are not build inputs and carry no changesets. The website's docs live in `website/` and stay covered.
+- **Published state**: write the README and docs as if the package is published. Do not add "not on npm yet", "coming soon" or other release-status notes. A reader sees the docs only after release, so the note is false. Status belongs in `docs/`, pull request bodies and briefs.
+- **No `.gitattributes`**: the user sets none. Commit byte-exact fixtures (CRLF samples) as they are. For Windows CI, run `git config --global core.autocrlf false` before checkout.
 - **Folders**:
   - `packages/` for the published packages
   - `examples/` for examples
@@ -149,6 +151,9 @@ Then set the package's `version` to `0.1.0`. Do not add a changeset for the firs
 ### 8. Website
 
 Only when the project needs one. Create `website/` with brumate or Solid 2.0, as a workspace package that reads its pages from `docs/`. Copy `templates/vercel.json` to `website/vercel.json`, and set `outputDirectory` to what the framework builds. The template deploys only `main`. Tell the user to import the repo on Vercel with `website` as the root directory. Add `website` to `ignore` in `.changeset/config.json`.
+
+- Highlight code with the `@twinkleplop/*` packages (`core`, `tsx`, `typescript`, `javascript`, `html`, `css`, `json`, `bash`, `theme-github`), not a hand-written regex or Shiki. The unscoped `twinkleplop` does not exist. Copy the highlight plugin and the `.twinkleplop` CSS from the newest reference site. Do not set `display: block` on the line spans in a `<pre>`: it doubles the line breaks.
+- Make the share image `public/og.png` from a static `scripts/og.html` card, rendered by `scripts/og.ts` (`pnpm og`) with headless Chrome. The card has an ink panel with the name, the headline and the URL, and a side panel with code and a stat. Never use a screenshot of the page, even one styled as a card. Copy the pattern from the newest reference site.
 
 ### 9. Push
 
