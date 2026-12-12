@@ -71,6 +71,7 @@ Then survey prior art, so neither side argues about something already known:
 - papers and public repos that tried the same goal or a close one, with their results
 - the lab's own record: past `debate.md` files, experiment outcomes and decision records in this repo and the user's other repos
 - a negative result counts as much as a positive one
+- when the goal includes an API form, read how comparable libraries and frameworks shape it, from their source at a pinned commit, and record what each does as `fact` claims. A form no prior art uses is called new, not borrowed
 
 Keep the survey short: a handful of sources that bear on the goal, not a literature review. `references/evidence.md` has the steps.
 
@@ -93,6 +94,7 @@ The orchestrator rules. It does not argue and does not add proposals.
 3. Settle disputes that a measurement can settle by measuring, and add the result as a `fact`. Two estimates that disagree are a reason to measure, not to pick one.
 4. Order a proof when a claim is high severity, ruled `open`, and cheap to test with a small throwaway build, for example "the 4-bit model fits in 8 GB" or "the parser handles the 2 GB file". See "Proofs" below.
 5. Infer before asking. Most choices follow from the goal and from what the project already says: `GOAL.md` and its constraints, the README, `CLAUDE.md`, decision records, past `debate.md` files, the manifest (engines, browser targets, dependencies), CI config, deploy config, and git history. Which axis wins in a trade follows from the goal (an on-device goal puts device first, and a deadline in the goal puts time first). Record each inferred choice as a `fact` with `inferred` evidence that names the file or the goal text it comes from. A question the repo, the machine, the docs or a quick command can answer is not for the user either. The judge answers it with a measured `fact`.
+   The judge also settles the final verdict. Never end a debate by handing the user the choice between the options. The user may overrule at approval.
    Ask the user only when a choice cannot be inferred and the two answers would settle on different structures. At most two questions in the whole debate, asked together with AskUserQuestion. Each one stands on its own, names the claims it blocks, and offers the inferred answer as the first option when there is one. When a choice is unclear but does not change the structure, infer it and move on.
 6. Record the answers in the ledger and run `debate.py status`. When it says `seal`, run `debate.py seal`. From then on `check` fails if a side edits a claim of a finished round, so the record cannot be rewritten. A side that changes its mind writes a new claim. Rulings stay editable, so the judge can re-rule after a proof.
 
@@ -153,6 +155,7 @@ A roadmap can grow faster than it ships: many outline nodes, a must line that ke
 
 - Every claim has evidence, and the evidence names its source. An argument without evidence is not a claim.
 - The two sides argue and the judge rules. In a full debate the judge never takes a side's role, and a side never rules.
+- When a goal moves an API to a reference model (for example "works like Fetch"), list the model's whole surface. Mark each part covered, changed or out of scope.
 - Infer choices from the goal and the project. Ask the user only what cannot be inferred, observed or measured and would change the structure: at most two questions per debate, asked once.
 - The debate stops at the round cap, its only limit. Open claims at the cap become open risks.
 - Nothing gets built in the repo during a debate. Proofs and measurements write only under `evidence/` or a scratch directory, and proofs stay within their caps.
