@@ -47,6 +47,14 @@ The script falls back to a full run of a check when:
 
 A check with no related files is skipped.
 
+## Judge by exit code
+
+Read the exit code of a lint, format or typecheck run, never a grep of its output. Proxies that rewrite output, such as rtk, reshape the text, so a grep for error markers can match nothing while the run failed. Run the raw command (`rtk proxy <cmd>; echo $?`) or use a machine format and grep that (`--format github`, then `^::error`). Read the code before you report a check as clean.
+
+## Docs-only changes
+
+Run the format check on docs-only and roadmap-only changes too. CI often checks Markdown, and a hand-edited table row that is not padded fails it. After editing docs, run the formatter on those files, then the check, before you commit.
+
 ## When to run the full set
 
 - The user asks for it.
