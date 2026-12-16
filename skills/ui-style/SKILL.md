@@ -1,11 +1,13 @@
 ---
 name: ui-style
-description: Design rules for this user's interfaces. Let the layout explain and keep out secondary labels. Give every user action instant feedback and a micro-interaction, and make animated transitions reversible mid-way. Use icons instead of text glyphs, cover every component state, and avoid the symptoms of generated design, such as one-side borders on rounded components. Use this skill whenever writing, editing or reviewing UI components, pages, forms, dialogs, transitions or loading and empty states. A repo's own design rules win.
+description: Design rules for this user's interfaces. Let the layout explain and keep out secondary labels. Give every user action instant feedback and a micro-interaction, and make animated transitions reversible mid-way. Use icons instead of text glyphs, cover every component state, and avoid the symptoms of generated design, such as one-side borders on rounded components. Use this skill whenever writing, editing or reviewing UI components, pages, forms, dialogs, transitions or loading and empty states. Also use it for game UI such as HUDs, menus, inventories and skill trees. A repo's own design rules win.
 ---
 
 # UI style
 
 Design choices that apply to every interface this user builds. A repo's own design system or guidelines win when they disagree.
+
+For game UI (HUDs, menus, inventories, shops, skill trees, maps), also read `references/game-ui.md`. It keeps text off the screen by moving details into tooltips, tours, loading-screen tips and in-game dialog, and it overrides some rules below.
 
 ## Let the layout explain
 
@@ -30,6 +32,7 @@ Give every change the user causes a micro-interaction: press, toggle, check, sub
 
 - Animate only in response to the user or to a state change they caused. Do not animate idle or decorative elements, and do not animate content on first paint.
 - On a landing page, the landing-page skill lifts this rule for the product demo and for animations that show what the product does.
+- In a game, `references/game-ui.md` allows idle animation that carries game state.
 - Show press feedback within 100ms. Prefer optimistic updates, and roll back with a visible error if the request fails.
 - Show a pending state inside the control that started the work, such as a spinner inside the button. Do not block the page with a global spinner.
 
