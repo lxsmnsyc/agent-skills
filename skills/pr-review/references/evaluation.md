@@ -5,6 +5,7 @@ How to judge whether a change works, and whether it is worth what it costs.
 ## Contents
 
 - Correctness
+- Proving your own findings
 - Simplicity
 - Cost
 - Risk
@@ -19,6 +20,23 @@ How to judge whether a change works, and whether it is worth what it costs.
 - **Tests that would have caught it.** The PR should add a test that fails without the fix. If it adds none, say so, and give the reproduction you wrote as a starting point.
 - **Edge cases.** Empty input, one item, very large input, concurrent calls, errors from dependencies, and whatever the problem statement hints at.
 - **Behavior outside the claim.** Run the full test suite on the head, not only the new test. Changes in snapshot files or golden output need a reason.
+
+## Proving your own findings
+
+A wrong finding costs more than a missed one. The author applies it, often in more places than you named, and the next reviewer has to find and undo it. Hold your own claims to the bar you hold the PR to.
+
+- **Real mechanism first.** Reproduce with the path the bug report describes: a real streamed response, a real event, a real concurrent call. A simulation (a mocked API, a forced flag, a hold you add by hand) can test a different case. Before you rely on one, run the real case once and check the simulation shows the same result.
+- **Know what the test measures.** A rendered value can come from the server markup and not from the code under test. A log can come from an earlier run of a cached fixture. Read what the assertion observes before you trust its result.
+- **Controls.** Run the test in three places:
+  - On the code you say is wrong, it must fail.
+  - On the base or a known-good version, it must pass.
+  - With the suspected cause removed, it must pass.
+
+  When it passes everywhere or fails everywhere, it does not test your claim.
+- **Why the code is there.** Before you suggest removing a check or a branch, find what it protects. Remove it in a scratch copy and run the suite and your reproduction. A test that then fails names the case your change breaks.
+- **Suggested code is a change.** Run it through the same steps as the PR. That means the reproduction, the package tests and the full suite when shared code changes. It also means typecheck, lint and format. Search the repo for the same pattern and apply it everywhere it appears, or say which places you did not cover.
+- **Rounds after the first.** When the PR changes after your review, read the whole thread and the new diff before you answer. Check whether the author applied one of your suggestions, and prove it again on the new head. An earlier unproven suggestion that was applied is now a finding against your own review: say so plainly.
+- **Correcting a posted claim.** When proof shows a posted finding was wrong, correct it with the test that shows it, not with new reasoning. Do not post the correction until it meets the steps above.
 
 ## Simplicity
 

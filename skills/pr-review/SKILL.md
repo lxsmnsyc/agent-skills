@@ -136,6 +136,17 @@ Then:
 - **Clean** (no blocking or should-fix findings): no review comment is needed. Hand the approval to the maintainer (step 7). Mention nits only if the author would clearly want them, as one optional comment.
 - **Not clean**: post one comment review that says why it cannot be approved yet, with each finding and what would resolve it. Use the format in `references/review-format.md`.
 
+### 6b. Prove your own claims before you write them
+
+Your findings and your suggested code need the same proof the PR's fix does. This holds for the posted review, for answers in chat, and for every later round on the same PR. Before a finding or a suggested fix goes into any text:
+
+1. **Reproduce the problem through the real mechanism.** A stand-in proves nothing until you show it behaves like the real case. Stand-ins include a mock, a manual hold and a forced flag. When you cannot run the real case, say the finding is unproven.
+2. **Show the test can fail for the reason you claim.** It fails on the code you call wrong. It passes on known-good code, such as the base. Its assertion checks the stated cause. A test that passes on every version proves nothing.
+3. **Run your suggested fix like a PR.** It passes your reproduction and the PR's own tests. The project's checks pass on every file it touches. Apply it to every file with the same pattern, not only the first.
+4. **Write the limits in the same message.** List what is proven and what is not before you send it, not when asked.
+
+Until all four are done, label the code a sketch and the finding a question. Never call it a fix. Details and examples are in "Proving your own findings" in `references/evaluation.md`.
+
 ### 7. Post and hand off
 
 Reviews are non-blocking: post with `gh pr review <n> --comment --body-file <file>`, never with `--request-changes`, and never `--approve`.

@@ -26,11 +26,15 @@ Not ready for approval yet. <One sentence on the main reason.>
 
 ## What I checked
 - Proof: `<command>` fails on `<base>` (<result>), passes on this branch (<result>).
+- Suggested fixes: <each one: the test that fails without it and passes with it, and the checks run>, or "sketches only, not tested".
+- Not verified: <what you could not run, such as the real case behind a simulation, a browser, or other files with the same pattern>.
 - Checks (local): lint <pass|fail>, typecheck <pass|fail>, build <pass|fail>, tests <pass|fail>.
 - Cost: <size change, benchmark change, new dependencies>.
 - Expectations (written before the diff): <n> met, <n> missing, <n> not needed.
 - Surface: <stale mentions outside the diff, or "none">. Docs tests: <n> passed, <n> failed, or "not run".
 ```
+
+Code you suggest is either proven or a sketch. Proven code passes your reproduction and the project's checks. Say which ones under "What I checked". Any other code starts with the line `Sketch, not tested:` and says what is left to test. The same labels apply to code you give in chat.
 
 Leave out sections that are empty. Approach comes first because a wrong approach makes line-level findings moot. When an Approach finding is blocking, list under the other headings only what would still apply after the redesign, and drop nits. When the approach holds, leave the section out. Add one line under "What I checked" instead: `- Approach: matches the design I wrote before the diff (<option>).` When the reproduction could not be made, say so under Blocking and ask for the steps.
 
