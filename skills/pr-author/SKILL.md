@@ -159,7 +159,7 @@ Run at most two review rounds. If blocking findings remain after the second, sto
 3. Write the description from `references/pr-body.md`, or from the repo's template in a repo the user does not own. Include what and why, changes, proof (the failing test on the base and passing on the branch, for fixes), roadmap node, cost, the Risk block from step 5c, and anything not done.
 4. `git push -u origin <branch>` and `gh pr create --draft --base <base> --body-file <file>`. Do not merge it. Run each outward command (push, create, edit, ready, comment) in its own Bash call, never chained: auto mode denies chains. Say so in subagent briefs. Never write `fixes #N` or another closing keyword before a number in a commit that lands on the default branch. Link other repos by URL, not by a local path.
 5. Keep it a draft until the review is clean: no blocking and no should-fix findings left. A fresh review that runs after the PR is open (a roadmap worker's "fresh review needed") usually takes two or three rounds of fixes. Each push to a ready PR starts CI again. When the review is clean and the local checks pass on the final commit, run `gh pr ready <n>`. When the review was already clean before the PR was opened, mark it ready right away. Wait for the push's CI run to appear before `gh pr ready`. Both in the same second cancel the real run and block the merge box. Only a new commit clears it. If the review stops with blocking findings left after two rounds, leave it a draft and say why.
-6. If the PR is a roadmap node and the roadmap's merge policy is `auto`, the orchestrator decides with `plan.py can-merge --risk <rating>` and may merge it without the user (parallel-roadmap, "Auto-merge"). Report the rating so it can. A high rating always goes to the maintainer. Otherwise, hand it to the maintainer as pr-review describes: if the user is the maintainer, give them the link, the evidence and `gh pr review <n> --approve`. Otherwise post a short comment that it is ready for maintainer approval and mention them.
+6. If the PR is a roadmap node and the roadmap's merge policy is `auto`, the orchestrator decides with `plan.py can-merge --risk <rating>` and may merge it without the user (parallel-roadmap, "Auto-merge"). Report the rating so it can. A high rating always goes to the maintainer. Otherwise, hand it to the maintainer as pr-review describes: if the user is the maintainer, the PR is theirs and GitHub blocks self-approval, so report it as ready with the link and the evidence. Never hand them a command to run, and never merge unless they asked. Otherwise post a short comment that it is ready for maintainer approval and mention them.
 
 Write all PR text by the plain-writing rules if that skill is installed. In a repo the user does not own, it covers the description and comments only (see "Repos the user does not own").
 
@@ -183,7 +183,7 @@ GitHub moves stacked PRs onto the next base when their base branch is deleted af
 ## What the user sees
 
 ```
-Opened #57 fix: subtotal skipped the first item -> main (draft until review was clean, now ready: gh pr review 57 --approve)
+Opened #57 fix: subtotal skipped the first item -> main (draft until review was clean, now ready to merge)
 Opened #58 feat: sales tax on the subtotal -> main (independent of #57, marked ready after review)
 Proof (#57): src/cart.test.js fails on main, passes on fix/subtotal-first-item
 Checks: lint, build, tests pass locally on both branches

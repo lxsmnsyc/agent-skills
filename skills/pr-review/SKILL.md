@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a pull request or a local branch with evidence. First challenges the premise: is the problem real, does the change treat its cause, would a smaller design or an existing feature do. Writes down what a complete change would include before reading the diff, then lists what is missing. Finds docs and flags that still mention what the change removed. For fixes, reproduce the problem on the target branch and prove the change fixes it. For features, check the change answers a roadmap goal, or start a feedback loop on its value. Runs the project's checks locally and weighs simplicity and cost. Posts non-blocking comment reviews and hands approval to the maintainer. Use this skill whenever the user asks to review a PR, look at a pull request, check a branch before merging, self-review work before opening a PR, or decide whether a PR can be approved, even if they only paste a PR number or link.
+description: Review a pull request or a local branch with evidence. First challenges the premise: is the problem real, does the change treat its cause, would a smaller design or an existing feature do. Writes down what a complete change would include before reading the diff, then lists what is missing. Finds docs and flags that still mention what the change removed. For fixes, reproduce the problem on the target branch and prove the change fixes it. For features, check the change answers a roadmap goal, or start a feedback loop on its value. Runs the project's checks locally and weighs simplicity and cost. Posts non-blocking comment reviews itself, and approves clean PRs when the user is the maintainer. Use this skill whenever the user asks to review a PR, look at a pull request, check a branch before merging, self-review work before opening a PR, or decide whether a PR can be approved, even if they only paste a PR number or link.
 ---
 
 # PR review
@@ -14,7 +14,7 @@ A review answers four questions with evidence, not opinion:
 
 Question 0 comes first. A review that only lists line-level findings has not done its job: if the approach is wrong, every nit on its lines is wasted work for the author.
 
-Then it reports without blocking anyone. Feedback goes out as comments, never as "request changes". Approval goes to the maintainer, never from the reviewer.
+Then it reports without blocking anyone. Feedback goes out as comments, never as "request changes". Approval is the maintainer's call. When the user who asked for the review is the maintainer, their request is that call, and a clean PR gets approved.
 
 ## Inputs and modes
 
@@ -149,13 +149,13 @@ Until all four are done, label the code a sketch and the finding a question. Nev
 
 ### 7. Post and hand off
 
-Reviews are non-blocking: post with `gh pr review <n> --comment --body-file <file>`, never with `--request-changes`, and never `--approve`.
+Reviews are non-blocking: post with `gh pr review <n> --comment --body-file <file>`, never with `--request-changes`.
 
-Before posting anything to GitHub, show the user the review text and ask, unless the user already said to post (for example "review and post", or a standing instruction). Posting is visible to others and cannot be fully undone.
+A request to review a GitHub PR is the go-ahead to post. Run the `gh` commands yourself, without asking first. Never hand the user a command to post or approve by hand. Ask before posting only when the user said to hold the review back (for example "don't post" or "just tell me").
 
-A roadmap with an `auto` merge policy lets the orchestrator merge clean PRs without the maintainer; the reviewer's verdict is one of its inputs (`--review-clean` means no blocking and no should-fix findings). The reviewer still never approves. Otherwise, the approval goes to the maintainer that `pr_info.py` reports:
+A roadmap with an `auto` merge policy lets the orchestrator merge clean PRs without the maintainer; the reviewer's verdict is one of its inputs (`--review-clean` means no blocking and no should-fix findings). Otherwise, the approval goes to the maintainer that `pr_info.py` reports:
 
-- **The maintainer is the user in this session** (`session_user_is_maintainer: true`): never @-mention their login in the posted text. The review goes out from their own account. Write "needs maintainer sign-off" and hand the decision over in chat. Give them the evidence summary and the exact command to approve (`gh pr review <n> --approve`), and let them run it or tell you to.
+- **The maintainer is the user in this session** (`session_user_is_maintainer: true`): never @-mention their login in the posted text. The review goes out from their own account. When the review is clean, approve it yourself with `gh pr review <n> --approve --body-file <file>`, with the evidence summary as the body. When the PR's `author` is the session user, GitHub refuses the approval. Report the PR as ready to merge instead. Never merge it unless the user asked for that.
 - **The maintainer is someone else**: post a short comment review that says the PR is ready for maintainer approval, with the evidence summary, and mention the maintainer's login so they are notified.
 
 In local mode, post nothing. Return the findings and the verdict to the caller.
@@ -182,7 +182,7 @@ Surface: 1 stale mention (README.md:42 parseDate), changeset present
 Cost: +0.1kB gzip, no new dependencies
 Risk: low (PR says low), 2 caller files, reverts alone
 Findings: 0 blocking, 1 should fix, 2 nits
-Posted: comment review (link) | not posted, waiting for your go-ahead
+Posted: comment review (link) | approved (link) | ready to merge (your own PR, GitHub blocks self-approval)
 cleanup: no review worktrees left
 ```
 
